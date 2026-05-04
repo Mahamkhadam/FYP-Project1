@@ -1,17 +1,20 @@
-"use client"
-import React, { useState } from 'react'
-import Header from '../dashboard/_component/Header'
-import { UserInputContext } from '../_context/UserInputContext'
+"use client";
+
+import React, { useState } from "react";
+import CreateCourseHeader from "./_components/CreateCourseHeader";
+import { UserInputContext } from "../_context/UserInputContext";
 
 function CreateCourseLayout({ children }) {
-  const [userCourseInput, setUserCourseInput] = useState([])
+  const [userCourseInput, setUserCourseInput] = useState([]);
 
   return (
     <UserInputContext.Provider value={{ userCourseInput, setUserCourseInput }}>
-      <Header />
-      {children}
+      <div className="min-h-screen bg-[var(--background)]">
+        <CreateCourseHeader />
+        {children}
+      </div>
     </UserInputContext.Provider>
-  )
+  );
 }
 
 export default CreateCourseLayout

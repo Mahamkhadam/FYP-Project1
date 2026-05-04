@@ -1,30 +1,44 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
-export const MODEL = "gemini-1.5-flash";
+// gemini-2.5-flash is the current supported model (gemini-1.5-flash returns 404)
+export const MODEL = "gemini-2.5-flash";
 
-const genAI = new GoogleGenerativeAI(
-  process.env.NEXT_PUBLIC_GEMINI_API_KEY
-);
+const API_KEY = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
-// shared config
-const generationConfig = {
-  temperature: 1,
-  topP: 0.95,
-  topK: 64,
-  maxOutputTokens: 8192,
-};
+const ai = API_KEY ? new GoogleGenAI({ apiKey: API_KEY }) : null;
 
 export async function generateContent(prompt) {
-  const model = genAI.getGenerativeModel({ model: MODEL });
+  if (!API_KEY || !ai) {
+    throw new Error("Gemini API key (NEXT_PUBLIC_GEMINI_API_KEY) is not configured. Add it to .env.local and restart the dev server.");
+  }
 
-  const result = await model.generateContent({
-    contents: prompt,
-    generationConfig,
-  });
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: prompt,
+      config: {
+        temperature: 0.7,
+        maxOutputTokens: 8192,
+      },
+    });
 
-  return result.response.text();
+    const text = response?.text;
+    if (!text) {
+      console.error("Gemini API returned no text:", response);
+      throw new Error("AI returned no content. Check server logs for details.");
+    }
+
+    return text;
+  } catch (err) {
+    console.error("Error calling Gemini API:", err);
+    const msg = err?.message || String(err);
+    if (msg.includes("API key")) throw new Error(msg);
+    if (msg.includes("429") || msg.includes("quota") || msg.includes("RESOURCE_EXHAUSTED")) {
+      throw new Error("Gemini API quota exceeded. Wait a minute and try again, or enable billing at https://ai.google.dev/gemini-api/docs/rate-limits");
+    }
+    throw new Error(`Gemini error: ${msg.slice(0, 200)}`);
+  }
 }
-
 // ---------------- COURSE LAYOUT ----------------
 export async function generateCourseLayout() {
   const prompt = `

@@ -1,22 +1,22 @@
 "use client"
 import { Button } from '@/components/ui/button';
-import { useUser } from '@clerk/nextjs'
 import Link from 'next/link';
 import React from 'react'
+import { useAuth } from '@/app/_context/AuthContext';
 
 function AddCourse() {
-    const {user}=useUser();
+  const { user } = useAuth();
   return (
     <div className='flex items-center justify-between'>
-        <div>
-           <h2 className='text-3xl'>Hello,
-                <span className='font-bold'>{user?.fullName}</span>
-                <p className='text-xs text-gray-500'>Created a new Course with AI,Share with friends and Earn from it </p>
-           </h2>
-        </div>
-        <Link href={'/create-course'}>
+      <div>
+        <h2 className='text-3xl'>Hello,
+          <span className='font-bold'> {user?.name}</span>
+          <p className='text-xs text-gray-500'>Created a new Course with AI, Share with friends and earn from it</p>
+        </h2>
+      </div>
+      <Link href={'/create-course'}>
         <Button>+ Create AI Course </Button>
-        </Link>
+      </Link>
     </div>
   )
 }

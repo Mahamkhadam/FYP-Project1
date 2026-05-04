@@ -4,33 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import React from 'react'
 import { Progress } from "@/components/ui/progress";
-import { HiOutlineHome , 
-         HiOutlineSquare3Stack3D ,
-         HiOutlineShieldCheck, 
-         HiOutlinePower } from "react-icons/hi2";
+import { HiOutlineHome, HiOutlineSquare3Stack3D, HiOutlineShieldCheck } from "react-icons/hi2";
 
 function Sidebar() {
   const Menu = [
-    { 
-      id: 1,
-      name: 'Home', 
-      icons: <HiOutlineHome />, 
-      path: '/dashboard' },
-    { 
-      id: 2, 
-      name: 'Explore', 
-      icons: <HiOutlineSquare3Stack3D />, 
-      path: '/dashboard/explore' },
-    { 
-      id: 3, 
-      name: 'Upgrade', 
-      icons: <HiOutlineShieldCheck />, 
-      path: '/dashboard/upgrade' },
-    { 
-      id: 4, 
-      name: 'Logout', 
-      icons: <HiOutlinePower />, 
-      path: '/dashboard/logout' },
+    { id: 1, name: "Home", icons: <HiOutlineHome />, path: "/dashboard" },
+    { id: 2, name: "Explore", icons: <HiOutlineSquare3Stack3D />, path: "/dashboard/explore" },
+    { id: 3, name: "Upgrade", icons: <HiOutlineShieldCheck />, path: "/dashboard/upgrade" },
   ];
 
   const path = usePathname();

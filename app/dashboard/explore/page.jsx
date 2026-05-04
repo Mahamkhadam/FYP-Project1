@@ -1,9 +1,12 @@
-import React from 'react'
+import React from "react";
 
-function Explore() {
+export default function Explore() {
   return (
-    <div>Explore</div>
-  )
+    <div className="mx-auto max-w-4xl">
+      <h1 className="text-2xl font-bold text-[var(--foreground)]">Explore</h1>
+      <p className="mt-2 text-[var(--muted-foreground)]">
+        Discover courses and learning paths. Coming soon.
+      </p>
+    </div>
+  );
 }
-
-export default Explore

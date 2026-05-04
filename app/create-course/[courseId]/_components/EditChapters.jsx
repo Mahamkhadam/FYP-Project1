@@ -15,8 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { db } from '@/configs/db';
+import { CourseList } from '@/configs/schema';
+import { eq } from 'drizzle-orm';
 
-function EditChapters({course,index}) {
+function EditChapters({course,index,refreshData}) {
 
 const Chapters=course?.courseOutput?.course?.chapters;
 const [name,setName]=useState();
@@ -37,6 +39,7 @@ course.courseOutput.course.chapters[index].about=about;
     .returning({id:CourseList.id});
 
     console.log(result);
+    refreshData(true)
 }
   return (
   <Dialog>

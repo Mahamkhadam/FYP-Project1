@@ -16,4 +16,10 @@ export default [
         icon:'/creative.png',
         prompt:''
     },
+    {
+        id:4,
+        name:'Other',
+        icon:null,
+        prompt:''
+    },
 ]

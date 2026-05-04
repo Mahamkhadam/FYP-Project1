@@ -1,32 +1,33 @@
-import React from 'react'
+"use client";
 
-function Hero() {
+import Link from "next/link";
+import React from "react";
+import VideoBackground from "./VideoBackground";
+
+export default function Hero() {
   return (
-    <section className="bg-white lg:grid lg:h-screen lg:place-content-center">
-      <div className="mx-auto w-screen max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8 lg:py-32">
-        <div className="mx-auto max-w-prose text-center">
-          <h1 className="text-4xl font-bold text-primary sm:text-5xl">
-            Ai Course Generator
-            <strong className="sm:block text-black font-bold"> Custom Learning Paths, Powered by AI</strong>
-            
+    <VideoBackground>
+      <section className="flex min-h-screen flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="animate-fade-in-up text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl [animation-delay:0.1s] [animation-fill-mode:both]">
+            AI Course Generator
           </h1>
-
-          <p className="mt-4 sm:text-xl text-gray-700 leading-relaxed">
-           Unlock personalized education with AI-driven course creation. Tailor your learning journey to fit your unique goals and pace.
+          <p className="animate-fade-in-up mt-4 text-xl text-cyan-200/90 [animation-delay:0.25s] [animation-fill-mode:both] sm:text-2xl">
+            Custom Learning Paths, Powered by AI
           </p>
-
-          <div className="mt-4 flex justify-center gap-4 sm:mt-6">
-            <a
-              className="inline-block rounded border border-indigo-600 bg-indigo-600 px-5 py-3 font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
-              href="#"
+          <p className="animate-fade-in-up mt-6 text-base text-slate-300/80 [animation-delay:0.4s] [animation-fill-mode:both] sm:text-lg">
+            Unlock personalized education with AI-driven course creation. Tailor your learning journey to fit your unique goals and pace.
+          </p>
+          <div className="animate-fade-in-up mt-10 [animation-delay:0.55s] [animation-fill-mode:both]">
+            <Link
+              href="/sign-in"
+              className="inline-flex items-center rounded-lg bg-[var(--primary)] px-8 py-4 text-base font-semibold text-[var(--primary-foreground)] shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-[0_0_24px_rgba(34,211,238,0.4)] focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2 focus:ring-offset-black"
             >
               Get Started
-            </a>
+            </Link>
           </div>
         </div>
-      </div>
-    </section>
-  )
+      </section>
+    </VideoBackground>
+  );
 }
-
-export default Hero

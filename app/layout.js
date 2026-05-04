@@ -1,7 +1,6 @@
-import { Geist, Geist_Mono ,Outfit} from "next/font/google";
+import { Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
-import { ClerkProvider ,GoogleOneTap} from "@clerk/nextjs";
-
+import { AuthProvider } from "./_context/AuthContext";
 
 const geistSans = Outfit({
   variable: "--font-geist-sans",
@@ -20,15 +19,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-     <ClerkProvider>
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <GoogleOneTap />
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
-    </ClerkProvider>
   );
 }

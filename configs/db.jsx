@@ -1,5 +1,13 @@
-import {neon} from '@neondatabase/serverless';
-import { drizzle } from "drizzle-orm/neon-http";
+import mongoose from "mongoose";
 
-const sql =neon(process.env.NEXT_PUBLIC_DB_CONNECTION_STRING);
-export const db =drizzle(sql);
+const MONGODB_URI = process.env.MONGODB_URI;
+
+if (!MONGODB_URI) {
+  throw new Error("Please define MONGODB_URI");
+}
+
+export const connectDB = async () => {
+  if (mongoose.connection.readyState >= 1) return;
+
+  return mongoose.connect(MONGODB_URI);
+};

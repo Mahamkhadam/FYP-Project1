@@ -8,12 +8,8 @@ import TopicDescription from './_components/TopicDescription';
 import SelectOption from './_components/SelectOption';
 import { UserInputContext } from '../_context/UserInputContext';
 import LoadingDialog from './_components/LoadingDialog';
-import { db } from '@/configs/db';
-import { CourseList } from '@/configs/schema';
-import uuid4 from 'uuid4';
-import { useUser } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
-
+import { useAuth } from '@/app/_context/AuthContext';
+import { generateCoursePdf } from '@/lib/coursePDF';
 
 function CreateCourse() {
   const StepperOptions = [
@@ -23,10 +19,10 @@ function CreateCourse() {
   ];
 
   const { userCourseInput } = useContext(UserInputContext);
+  const { user, token } = useAuth();
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const {user}= useUser();
-  const router=useRouter();
+  const [courseLayout, setCourseLayout] = useState(null);
 
   const checkStatus = () => {
     if (!userCourseInput) return true;
@@ -45,94 +41,214 @@ function CreateCourse() {
   }, [userCourseInput]);
 
   const GenerateCourseLayout = async () => {
-  setLoading(true);
+    setLoading(true);
+    setCourseLayout(null);
 
-  const BASIC_PROMPT =
-    'Generate a Course Tutorial on Following Detail With field Course Name, Description, Along with Chapter Name, About, Duration:';
-  const USER_INPUT_PROMPT = `Category: ${userCourseInput?.category}, Topic: ${userCourseInput?.topic}, Level: ${userCourseInput?.level}, Duration: ${userCourseInput?.duration}, NoOf Chapters: ${userCourseInput?.noOfChapters}, in JSON format.`;
-  const FINAL_PROMPT = BASIC_PROMPT + USER_INPUT_PROMPT;
+    const numChapters = Math.max(1, parseInt(userCourseInput?.noOfChapters, 10) || 5);
+    const includeVideos = (userCourseInput?.displayVideo || "").toLowerCase() !== "no";
+    const level = userCourseInput?.level || "Beginner";
+    const duration = userCourseInput?.duration || "1 Hour";
+    const category =
+      userCourseInput?.category === "Other"
+        ? (userCourseInput?.customCategory?.trim() || "General")
+        : userCourseInput?.category;
+    const courseDescription = (userCourseInput?.description || "").trim();
 
-  try {
-    const res = await fetch(`${window.location.origin}/api/generate-course`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: FINAL_PROMPT }),
-    });
-
-    const contentType = res.headers.get("content-type");
-    if (!contentType || !contentType.includes("application/json")) {
-      const text = await res.text();
-      console.error("Non-JSON response:", text);
-      throw new Error("API did not return JSON");
-    }
-
-    const data = await res.json();
-
-    console.log("Raw AI Response:", data.aiText);
-    console.log(JSON.parse(data.aiText)); 
-  } catch (err) {
-    console.error("Failed to generate course:", err);
-  } finally {
-    setLoading(false);
-  }
-  SaveCourseLayoutInDB(JSON.parse(data.aiText));
-};
-
-const SaveCourseLayoutInDB=async(courseLayout)=>{
-  var id = uuid4; //Course Id
-  setLoading(true)
-  const result=await db.insert(CourseList).values({
-courseId:id,
-name:userCourseInput?.topic,
-level:userCourseInput?.level,
-category:userCourseInput?.category,
-courseOutput:courseLayout,
-createdBy:user?.primaryEmailAddress?.emailAddress,
-userName:user?.fullName,
-userProfileImage:user?.imageUrl
-  })
-  console.log("Finish");
-
-  setLoading(false);
-  router.replace('/create-course/'+id)
+    const FINAL_PROMPT = `You are creating a detailed course outline. Return valid JSON only with this exact structure:
+{
+  "courseName": "string",
+  "description": "string",
+  "chapters": [
+    { "chapterName": "string", "about": "string", "duration": "string" }
+  ]
 }
 
+Rules:
+- "description" must be a full course overview: at least 3-4 sentences (80-120 words) explaining what the course covers, who it is for, and what the learner will gain. Write in clear, instructive prose.
+- Each chapter must have an "about" field that individually explains that topic in detail: at least 4-6 sentences (100-150 words) per chapter. Explain the main ideas, why they matter, and what the learner will do or understand. Do not use one-line summaries.
+- The combined text (description + all chapter "about" fields) must fill at least one full A4 page when rendered; with ${numChapters} chapters the outline will span multiple pages. Write enough that the document is never shorter than one page.
+- Course settings: Category: ${category}. Topic: ${userCourseInput?.topic}. Difficulty level: ${level}. Course duration: ${duration}. Include videos in course: ${includeVideos ? "Yes" : "No"}. Number of chapters: exactly ${numChapters}.
+- The course MUST match the selected category (${category}). Tailor the content, tone, and structure to this category (e.g. Programming = technical and hands-on, Health = wellness and practice, Creative = projects and expression; for any other category, adapt appropriately).
+${courseDescription ? `- The user provided this additional description of what they want in the course. Use it to improve relevance and results:\n"${courseDescription.replace(/"/g, '\\"').replace(/\n/g, ' ')}"\nIncorporate these requirements into the course overview and chapter content where relevant.` : ""}
+- You MUST return exactly ${numChapters} chapters. Divide the course content into exactly ${numChapters} chapters; each chapter must have "chapterName", "about", and "duration" (e.g. "15 min" or "1 week" depending on total duration).
+- Return ONLY the JSON object. No markdown, no code fences, no extra text.`;
+
+    try {
+      const res = await fetch(`${window.location.origin}/api/generate-course`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: FINAL_PROMPT }),
+      });
+
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const text = await res.text();
+        console.error("Non-JSON response:", text);
+        throw new Error("API did not return JSON");
+      }
+
+      const data = await res.json();
+
+      if (!res.ok || !data.layout) {
+        const errMsg = data?.message || "Course generation failed";
+        console.error("Course generation failed:", errMsg);
+        alert(errMsg);
+        return;
+      }
+
+      let layout = data.layout;
+      const chapters = layout?.chapters || layout?.Chapters || [];
+      const courseTopic = userCourseInput?.topic || layout?.courseName || layout?.["Course Name"] || "course";
+
+      if (!includeVideos) {
+        layout = { ...layout, videos: [] };
+        if (Array.isArray(chapters) && chapters.length > 0) {
+          layout = { ...layout, chapters: chapters.map((ch) => ({ ...ch, videos: [] })) };
+        }
+      } else if (Array.isArray(chapters) && chapters.length > 0) {
+        const chaptersWithVideos = await Promise.all(
+          chapters.map(async (ch) => {
+            const chapterTopic = ch.chapterName || ch["Chapter Name"] || ch.title || ch.name || courseTopic;
+            try {
+              const ytRes = await fetch("/api/youtube", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ topic: `${courseTopic} ${chapterTopic}` }),
+              });
+              if (ytRes.ok) {
+                const ytData = await ytRes.json();
+                if (Array.isArray(ytData.videos) && ytData.videos.length > 0) {
+                  return { ...ch, videos: ytData.videos };
+                }
+              }
+            } catch (_) {}
+            return { ...ch, videos: [] };
+          })
+        );
+        layout = { ...layout, chapters: chaptersWithVideos };
+      } else {
+        try {
+          const ytRes = await fetch("/api/youtube", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ topic: courseTopic }),
+          });
+          if (ytRes.ok) {
+            const ytData = await ytRes.json();
+            if (Array.isArray(ytData.videos) && ytData.videos.length > 0) {
+              layout = { ...layout, videos: ytData.videos };
+            }
+          }
+        } catch (_) {}
+      }
+      setCourseLayout(layout);
+      if (token && user) {
+        try {
+          const courseId = `course-${Date.now()}`;
+          await fetch("/api/courses", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              courseId,
+              name: layout.courseName || layout["Course Name"] || userCourseInput?.topic || "Course",
+              category: userCourseInput?.category === "Other" ? (userCourseInput?.customCategory?.trim() || "General") : userCourseInput?.category,
+              level: userCourseInput?.level,
+              courseOutput: layout,
+              userName: user.name,
+            }),
+          });
+        } catch (_) {}
+      }
+    } catch (err) {
+      console.error("Failed to generate course:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generatePdf = (action) => {
+    if (!courseLayout) return;
+    generateCoursePdf(courseLayout, action, "course.pdf");
+  };
+
   return (
-    <div>
-      {/* Stepper */}
-      <div className='flex flex-col justify-center items-center mt-10'>
-        <h2 className='text-4xl text-primary font-medium'>Create Course</h2>
-        <div className='flex mt-10'>
+    <div className="pb-12">
+      <div className="flex flex-col items-center justify-center pt-8">
+        <h2 className="animate-fade-in-up text-3xl font-semibold text-[var(--primary)] [animation-fill-mode:both] sm:text-4xl">
+          Create Course
+        </h2>
+        <div className="mt-8 flex items-center">
           {StepperOptions.map((items, index) => (
-            <div key={items.id} className='flex items-center'>
-              <div className='flex flex-col items-center w-[50px] md:w-[100px]'>
-                <div className={`bg-gray-200 p-3 rounded-full text-white ${activeIndex >= index ? 'bg-primary' : ''}`}>
+            <div key={items.id} className="flex items-center">
+              <div className="flex flex-col items-center w-[50px] md:w-[100px]">
+                <div
+                  className={`rounded-full p-3 text-white transition-colors ${
+                    activeIndex >= index ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
+                  }`}
+                >
                   {items.icons}
                 </div>
-                <h2 className='hidden md:block md:text-sm'>{items.name}</h2>
+                <h2 className="hidden md:block md:text-sm text-[var(--foreground)]">{items.name}</h2>
               </div>
               {index !== StepperOptions.length - 1 && (
-                <div className={`h-1 w-[50px] md:w-[100px] rounded-full lg:w-[170px] bg-gray-300 ${activeIndex - 1 >= index ? 'bg-purple-500' : ''}`} />
+                <div
+                  className={`h-1 w-[50px] rounded-full md:w-[100px] lg:w-[170px] ${
+                    activeIndex - 1 >= index ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
+                  }`}
+                />
               )}
             </div>
           ))}
         </div>
       </div>
 
-      <div className='px-10 md:px-20 lg:px-44 mt-10'>
-        {activeIndex === 0 ? <SelectCategory /> :
-         activeIndex === 1 ? <TopicDescription /> :
-         <SelectOption />}
+      <div className="mt-10 px-6 md:px-12 lg:px-24">
+        {activeIndex === 0 ? <SelectCategory /> : activeIndex === 1 ? <TopicDescription /> : <SelectOption />}
 
-        <div className='flex justify-between mt-10'>
-          <Button disabled={activeIndex === 0} onClick={() => setActiveIndex(activeIndex - 1)}>Previous</Button>
-          {activeIndex < 2 && <Button disabled={checkStatus()} onClick={() => setActiveIndex(activeIndex + 1)}>Next</Button>}
-          {activeIndex === 2 &&
-            <Button disabled={false} onClick={() => GenerateCourseLayout()}>Generate Course Layout</Button>}
+        <div className="mt-10 flex justify-between">
+          <Button
+            variant="outline"
+            disabled={activeIndex === 0}
+            onClick={() => setActiveIndex(activeIndex - 1)}
+            className="border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--primary)]/10 hover:border-[var(--primary)] hover:text-[var(--primary)]"
+          >
+            Previous
+          </Button>
+          {activeIndex < 2 && (
+            <Button disabled={checkStatus()} onClick={() => setActiveIndex(activeIndex + 1)} className="transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.3)]">
+              Next
+            </Button>
+          )}
+          {activeIndex === 2 && (
+            <Button
+              onClick={() => GenerateCourseLayout()}
+              className="transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)]"
+            >
+              Generate Course Layout
+            </Button>
+          )}
         </div>
+
+        {courseLayout && (
+          <div className="mt-6 flex justify-end gap-4">
+            <Button
+              variant="outline"
+              onClick={() => generatePdf("preview")}
+              className="border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--primary)]/10 hover:border-[var(--primary)]"
+            >
+              Preview PDF
+            </Button>
+            <Button onClick={() => generatePdf("download")} className="transition-all hover:scale-[1.02]">
+              Download PDF
+            </Button>
+          </div>
+        )}
       </div>
 
-      <LoadingDialog loading={loading}/>
+      <LoadingDialog loading={loading} />
     </div>
   );
 }

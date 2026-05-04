@@ -9,7 +9,6 @@ import {
   AlertDialogDescription
 } from "@/components/ui/alert-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import Image from 'next/image';
 
 export default function LoadingDialog({ loading }) {
   return (
@@ -21,13 +20,7 @@ export default function LoadingDialog({ loading }) {
             <VisuallyHidden>Loading your course</VisuallyHidden>
           </AlertDialogTitle>
           <div className="flex flex-col items-center py-10">
-            <Image
-              src="/loader.gif"
-              width={100}
-              height={100}
-              alt="Loading"
-              priority
-            />
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
             <p className="text-sm text-muted-foreground text-center mt-4">
               Please wait... AI is working on your course
             </p>

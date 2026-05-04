@@ -12,28 +12,29 @@ setUserCourseInput(prev=>({
 }))
 }
   return (
-    <div className='mx-20 lg:mx-44'>
-      
-        {/*<Input Topic>*/}
-          <div className='mt-5'>
-           <label>
-            Write the Topic for which you want to generate a course(e.g., Python Course , Yoga, etc.):
-           </label>
-           <Input placeholder={'Topic'} 
-           className="h-14 text-xl"
-           defaultValue={userCourseInput?.topic}
-           onChange={(e)=>handleInputChange('topic',e.target.value)}/>
-          </div>
-
-          <div className='mt-5'>
-            <label> Tell us more about your course, what you want to include in the
-          course(Optional).</label>
-          <Textarea placeholder="About your course" 
-          className="h-24 text-xl"
+    <div>
+      <div className="mt-5">
+        <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
+          Write the Topic for which you want to generate a course (e.g., Python Course, Yoga, etc.):
+        </label>
+        <Input
+          placeholder="Topic"
+          className="h-14 text-xl border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
+          defaultValue={userCourseInput?.topic}
+          onChange={(e) => handleInputChange("topic", e.target.value)}
+        />
+      </div>
+      <div className="mt-6">
+        <label className="mb-2 block text-sm font-medium text-[var(--foreground)]">
+          Tell us more about your course, what you want to include (Optional).
+        </label>
+        <Textarea
+          placeholder="About your course"
+          className="h-24 text-xl border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"
           defaultValue={userCourseInput?.description}
-          onChange={(e)=>handleInputChange('description',e.target.value)}/>
-          </div>
-        {/*<Text Area Desc>*/}
+          onChange={(e) => handleInputChange("description", e.target.value)}
+        />
+      </div>
     </div>
   )
 }

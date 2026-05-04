@@ -1,25 +1,11 @@
-import React from 'react';
-import Sidebar from './_component/Sidebar';
-import Header from './_component/Header';
+import React from "react";
+import TopNav from "./_component/TopNav";
 
-function DashboardLayout({ children }) {
+export default function DashboardLayout({ children }) {
   return (
-    <div>
-
-      <div className="md:w-64 hidden md:block">
-        <Sidebar />
-      </div>
-
-      <div className="md:ml-64 p-10">
-        <Header />
-        
-        <div className='p-10'>
-          {children}
-        </div>
-      </div>
-
+    <div className="min-h-screen bg-[var(--background)]">
+      <TopNav />
+      <main className="p-4 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
 }
-
-export default DashboardLayout;
